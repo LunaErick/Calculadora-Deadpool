@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Deadpool</title>
+ 
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+ 
+  <style>
+    /* ===== PALETA DEADPOOL: Rojo, Negro, Gris oscuro ===== */
+    :root {
+      --fondo:      #0a0000;
+      --superficie: #1a0000;
+      --borde:      #660000;
+      --acento:     #ff2020;
+      --acento2:    #ff9090;
+      --texto:      #cc6060;
+      --btn-num:    #2a0a0a;
+      --btn-txt:    #ffffff; /* CORRECCION: numeros blancos */
+      --pantalla:   #050000;
+    }
+ 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+    body {
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+ 
+    /* ===== TARJETA PRINCIPAL ===== */
+    .calc-card {
+      background: var(--superficie);
+      border: 3px solid #cc0000;
+      border-radius: 24px;
+      padding: 22px;
+      width: 340px;
+      box-shadow: 0 0 30px #cc000055, 0 15px 40px rgba(0,0,0,0.8);
+      position: relative;
+      overflow: hidden;
+    }
+ 
+    .calc-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 8px,
+        rgba(180,0,0,0.04) 8px,
+        rgba(180,0,0,0.04) 10px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+ 
+    .calc-card > * { position: relative; z-index: 1; }
+ 
+    /* ===== ENCABEZADO ===== */
+    .calc-header {
+      font-family: 'Bangers', cursive;
+      font-size: 1.8rem;
+      color: var(--acento);
+      text-align: center;
+      letter-spacing: 4px;
+      text-shadow: 2px 2px 0 #000, 0 0 14px #ff2020aa;
+      margin-bottom: 2px;
+    }
+ 
+    .calc-sub {
+      font-size: 0.6rem;
+      color: #666;
+      text-align: center;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+ 
+    /* ===== PANTALLA ===== */
+    .display-box {
+      background: var(--pantalla);
+      border: 2px solid #660000;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      min-height: 80px;
+      position: relative;
+    }
+ 
+    #expresion {
+      font-size: 0.72rem;
+      color: #888;
+      min-height: 16px;
+      text-align: right;
+    }
+ 
+    #pantalla {
+      font-size: 2.3rem;
+      color: var(--acento);
+      text-align: right;
+      word-break: break-all;
+      text-shadow: 0 0 10px rgba(255,0,0,0.4);
+    }
+ 
+    #quip {
+      font-size: 0.55rem;
+      color: #555;
+      font-style: italic;
+      margin-top: 4px;
+      min-height: 14px;
+    }
+ 
+    /* ===== TECLADO ===== */
+    .grid-teclado {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+ 
+    .btn-calc {
+      height: 58px;
+      border-radius: 12px;
+      border: 1.5px solid #550000;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 2px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      transition: all 0.1s ease;
+      user-select: none;
+    }
+ 
+    .btn-calc svg { width: 20px; height: 20px; }
+ 
+    .btn-lbl {
+      font-size: 0.5rem;
+      letter-spacing: 1px;
+      opacity: 0.7;
+    }
+ 
+    /* CORRECCION: Numéricos en BLANCO */
+    .btn-num {
+      background: #2a0a0a;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #1a0000;
+    }
+    .btn-num:active { transform: translateY(3px); box-shadow: 0 1px 0 #1a0000; }
+ 
+    /* Operadores */
+    .btn-op {
+      background: #1a0f0f;
+      color: #ff4040;
+      box-shadow: 0 4px 0 #0d0000;
+    }
+    .btn-op:active { transform: translateY(3px); box-shadow: 0 1px 0 #0d0000; }
+ 
+    /* Clear */
+    .btn-c {
+      background: #3a0000;
+      color: #ff2020;
+      font-size: 1rem;
+      box-shadow: 0 4px 0 #1a0000;
+    }
+    .btn-c:active { transform: translateY(3px); box-shadow: 0 1px 0 #1a0000; }
+ 
+    /* CORRECCION: Igual ocupa 1 celda (al lado del punto, debajo del +) */
+    .btn-igual {
+      background: #cc0000;
+      color: #fff;
+      border-color: #ff2020;
+      box-shadow: 0 4px 0 #880000;
+      font-size: 1.2rem;
+    }
+    .btn-igual:active { transform: translateY(3px); box-shadow: 0 1px 0 #880000; }
+ 
+    .divider {
+      grid-column: span 4;
+      border: none;
+      border-top: 1px solid #330000;
+      margin: 2px 0;
+    }
+ 
+    /* ===== CORRECCION: 3 BOTONES ESPECIALES EN FILA (3 columnas iguales) ===== */
+    .grid-especiales {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+ 
+    .btn-especial {
+      height: 58px;
+      border-radius: 12px;
+      border: 1.5px solid #550000;
+      background: #200505;
+      color: #ff6060;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 4px 0 #110000;
+      transition: all 0.1s;
+      user-select: none;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .btn-especial:active { transform: translateY(3px); box-shadow: 0 1px 0 #110000; }
+    .btn-especial svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* ===== BOTONES DE ENLACE ===== */
+    .link-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+      width: 340px;
+    }
+ 
+    .btn-link {
+      height: 52px;
+      border-radius: 12px;
+      border: 1.5px solid #440000;
+      background: #150000;
+      color: #ff5050;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.68rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.12s;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+    .btn-link:hover { background: #280000; border-color: #cc0000; color: #ff7070; }
+    .btn-link svg { width: 18px; height: 18px; flex-shrink: 0; }
+ 
+    /* ===== PIE ===== */
+    .calc-footer {
+      font-size: 0.6rem;
+      color: #444;
+      text-align: center;
+      margin-top: 12px;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+ 
+  <!-- ===== CALCULADORA ===== -->
+  <div class="calc-card">
+ 
+    <div class="calc-header">&#x2620; DEADPOOL &#x2620;</div>
+    <div class="calc-sub">Erick Ivan Luna Tarqui</div>
+ 
+    <!-- Pantalla -->
+    <div class="display-box"
+      style="background-image: url('https://wallpapers.com/images/high/deadpool-logo-2400-x-1500-mxgb0w9r00f11dzp.webp');
+      background-size: cover;
+      background-position: center;
+      box-shadow: inset 0 0 0 1000px rgba(10,10,10,0.55);">
+      <div id="expresion"></div>
+      <div id="pantalla">0</div>
+      <div id="quip">Listo para matar números...</div>
+    </div>
+ 
+    <!-- Teclado -->
+    <div class="grid-teclado">
+ 
+      <!-- Fila 1: C, Del, %, ÷ -->
+      <button class="btn-calc btn-c" onclick="limpiar()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff2020" stroke-width="2.5">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+        <span class="btn-lbl">CLEAR</span>
+      </button>
+ 
+      <button class="btn-calc btn-op" onclick="borrar()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4040" stroke-width="2.2">
+          <path d="M21 12H9m0 0l4-4m-4 4l4 4"/>
+          <rect x="2" y="7" width="7" height="10" rx="1" fill="#ff404033"/>
+        </svg>
+        <span class="btn-lbl">DEL</span>
+      </button>
+ 
+      <button class="btn-calc btn-op" onclick="setOp('%')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4040" stroke-width="2">
+          <circle cx="7" cy="7" r="2"/>
+          <circle cx="17" cy="17" r="2"/>
+          <line x1="5" y1="19" x2="19" y2="5"/>
+        </svg>
+        <span class="btn-lbl">MOD</span>
+      </button>
+ 
+      <button class="btn-calc btn-op" onclick="setOp('/')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4040" stroke-width="2.2">
+          <circle cx="12" cy="7" r="1.5" fill="#ff4040"/>
+          <circle cx="12" cy="17" r="1.5" fill="#ff4040"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+        </svg>
+        <span class="btn-lbl">DIV</span>
+      </button>
+ 
+      <!-- Fila 2: 7, 8, 9, × -->
+      <button class="btn-calc btn-num" onclick="num('7')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">7</button>
+      <button class="btn-calc btn-num" onclick="num('8')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">8</button>
+      <button class="btn-calc btn-num" onclick="num('9')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">9</button>
+      <button class="btn-calc btn-op" onclick="setOp('*')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4040" stroke-width="2.5">
+          <line x1="6" y1="6" x2="18" y2="18"/>
+          <line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+        <span class="btn-lbl">MUL</span>
+      </button>
+ 
+      <!-- Fila 3: 4, 5, 6, − -->
+      <button class="btn-calc btn-num" onclick="num('4')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">4</button>
+      <button class="btn-calc btn-num" onclick="num('5')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">5</button>
+      <button class="btn-calc btn-num" onclick="num('6')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">6</button>
+      <button class="btn-calc btn-op" onclick="setOp('-')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4040" stroke-width="2.5">
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span class="btn-lbl">SUB</span>
+      </button>
+ 
+      <!-- Fila 4: 1, 2, 3, + -->
+      <button class="btn-calc btn-num" onclick="num('1')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">1</button>
+      <button class="btn-calc btn-num" onclick="num('2')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">2</button>
+      <button class="btn-calc btn-num" onclick="num('3')"
+        style="background-image: url('https://w0.peakpx.com/wallpaper/136/513/HD-wallpaper-deadpool-logo-marvel.jpg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">3</button>
+      <button class="btn-calc btn-op" onclick="setOp('+')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4040" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span class="btn-lbl">ADD</span>
+      </button>
+ 
+      <!-- CORRECCION Fila 5: 0 (doble ancho) | . | =  -->
+      <!-- El = queda en la 4ta columna, al lado del punto y debajo del + -->
+      <button class="btn-calc btn-num" style="grid-column: span 2;
+        background-image: url('https://images2.alphacoders.com/136/thumb-1920-1363743.jpeg');
+        background-size: cover; background-position: center;
+        box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);"
+        onclick="num('0')">0</button>
+ 
+      <button class="btn-calc btn-num" onclick="punto()"
+        style="background-image: url('https://images2.alphacoders.com/136/thumb-1920-1363743.jpeg');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="18" r="2.5" fill="#ffffff"/>
+        </svg>
+      </button>
+ 
+      <!-- = ocupa 1 celda: columna 4, debajo del + y al lado del punto -->
+      <button class="btn-calc btn-igual" onclick="igual()"
+        style="background-image: url('https://eloutput.com/wp-content/uploads/2022/03/deadpool-1200x628.jpg.webp');
+          background-size: cover; background-position: center;
+          box-shadow: inset 0 0 0 1000px rgba(100,50,50,0.55);">=</button>
+ 
+      <hr class="divider"/>
+ 
+    </div><!-- fin grid-teclado -->
+
+    <!-- CORRECCION: 3 botones especiales en fila de 3 columnas iguales -->
+    <div class="grid-especiales">
+
+      <button class="btn-especial" onclick="factorial()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff6060" stroke-width="2">
+          <path d="M12 3v12M9 9l3 3 3-3"/>
+          <circle cx="12" cy="20" r="1.5" fill="#ff6060"/>
+        </svg>
+        n!<br>FACTORIAL
+      </button>
+
+      <button class="btn-especial" onclick="raiz()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff6060" stroke-width="2">
+          <path d="M3 12l4 6 4-12 2 6h8"/>
+        </svg>
+        &#x221A;x<br>RAÍZ
+      </button>
+
+      <button class="btn-especial" onclick="cuadrado()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff6060" stroke-width="2">
+          <rect x="5" y="5" width="14" height="14" rx="2"/>
+          <path d="M9 3V2m6 1V2"/>
+        </svg>
+        x²<br>CUADRADO
+      </button>
+
+    </div>
+
+  </div><!-- fin calc-card -->
+ 
+  <!-- ===== BOTONES DE ENLACE ===== -->
+  <div class="link-area">
+    <a class="btn-link"
+       href="https://www.marvel.com/characters/deadpool-wade-wilson"
+       target="_blank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ff5050" stroke-width="2">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 3a9 9 0 0 1 0 18"/>
+        <path d="M3 12h18"/>
+        <path d="M12 3c-2.5 3-4 5.7-4 9s1.5 6 4 9"/>
+      </svg>
+      PERFIL MARVEL OFICIAL
+    </a>
+    <a class="btn-link"
+       href="https://www.youtube.com/watch?v=ONHBaC-pfsk"
+       target="_blank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ff5050" stroke-width="2">
+        <rect x="2" y="5" width="20" height="15" rx="3"/>
+        <polygon points="10,9 16,12 10,15" fill="#ff5050"/>
+      </svg>
+      TRAILER DEADPOOL &amp; WOLVERINE
+    </a>
+  </div>
+ 
+
+ 
+  <!-- ===== LÓGICA JS ===== -->
+  <script>
+    const quips = [
+      "Listo para matar números...",
+      "Eso no fue indoloro...",
+      "¡Chimichanga matemática!",
+      "Logan no sabe esto.",
+      "El resultado es culpa de Thanos.",
+      "Ni el Cable lo predijo.",
+      "¡Eso sí que duele!",
+      "Error no es opción... bueno, sí.",
+      "Calculando mi próxima aparición...",
+      "Wade lo aprueba.",
+      "¡Cuarta pared rota!"
+    ];
+ 
+    let a = '', b = '', op = '', reset = false;
+ 
+    const pantalla  = document.getElementById('pantalla');
+    const expresion = document.getElementById('expresion');
+    const quipEl    = document.getElementById('quip');
+ 
+    function mostrarQuip() {
+      quipEl.textContent = quips[Math.floor(Math.random() * quips.length)];
+    }
+ 
+    function render() {
+      pantalla.textContent = (op === '' ? a : b) || '0';
+      if (op === '') {
+        expresion.textContent = '';
+      } else {
+        const simbolos = { '+': '+', '-': '−', '*': '×', '/': '÷', '%': '%' };
+        expresion.textContent = `${a} ${simbolos[op] || op} ${b}`;
+      }
+    }
+ 
+    function num(n) {
+      if (reset) { a = ''; b = ''; op = ''; reset = false; }
+      if (op === '') a += n; else b += n;
+      render();
+    }
+ 
+    function punto() {
+      if (op === '') {
+        if (!a.includes('.')) a += (a === '' ? '0.' : '.');
+      } else {
+        if (!b.includes('.')) b += (b === '' ? '0.' : '.');
+      }
+      render();
+    }
+ 
+    function setOp(o) {
+      if (a === '') a = '0';
+      if (b !== '') igual();
+      op = o;
+      reset = false;
+      render();
+    }
+ 
+    function igual() {
+      if (a === '' || b === '' || op === '') return;
+      let n1 = parseFloat(a), n2 = parseFloat(b), res;
+      switch (op) {
+        case '+': res = n1 + n2; break;
+        case '-': res = n1 - n2; break;
+        case '*': res = n1 * n2; break;
+        case '/': res = n2 !== 0 ? n1 / n2 : 'ERROR'; break;
+        case '%': res = n1 % n2; break;
+      }
+      if (typeof res === 'number') res = parseFloat(res.toFixed(8));
+      a = String(res); b = ''; op = ''; reset = true;
+      render();
+      mostrarQuip();
+    }
+ 
+    function limpiar() {
+      a = ''; b = ''; op = ''; reset = false;
+      render();
+      quipEl.textContent = 'Listo para matar números...';
+    }
+ 
+    function borrar() {
+      if (op === '') a = a.slice(0, -1);
+      else           b = b.slice(0, -1);
+      render();
+    }
+ 
+    function factorial() {
+      let n = parseInt(pantalla.textContent);
+      if (isNaN(n) || n < 0) {
+        alert('¡Wade dice NO! Solo enteros positivos para el factorial.');
+        return;
+      }
+      if (n > 18) {
+        alert('¡Muy grande! Ni Deadpool puede con factoriales tan enormes (límite: 18).');
+        return;
+      }
+      let resultado = 1;
+      for (let i = 2; i <= n; i++) resultado *= i;
+      expresion.textContent = `${n}! =`;
+      a = String(resultado); b = ''; op = ''; reset = true;
+      render();
+      mostrarQuip();
+    }
+ 
+    function raiz() {
+      let n = parseFloat(pantalla.textContent);
+      if (isNaN(n) || n < 0) {
+        alert('¡Raíz de negativo! Eso ni Deadpool lo soporta (en los reales).');
+        return;
+      }
+      let resultado = parseFloat(Math.sqrt(n).toFixed(8));
+      expresion.textContent = `√${n} =`;
+      a = String(resultado); b = ''; op = ''; reset = true;
+      render();
+      mostrarQuip();
+    }
+ 
+    function cuadrado() {
+      let n = parseFloat(pantalla.textContent);
+      if (isNaN(n)) {
+        alert('¡Eso no es un número, colega!');
+        return;
+      }
+      let resultado = parseFloat((n * n).toFixed(8));
+      expresion.textContent = `${n}² =`;
+      a = String(resultado); b = ''; op = ''; reset = true;
+      render();
+      mostrarQuip();
+    }
+  </script>
+ 
+</body>
+</html>
